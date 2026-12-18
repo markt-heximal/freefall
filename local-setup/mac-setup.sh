@@ -106,13 +106,16 @@ cat > "$CONF" <<EOF
 # Written by local-setup/mac-setup.sh. Everything stays on your own machines.
 # Main model: '$MODEL' in LM Studio on $SERVER, through an SSH tunnel
 # (this Mac 127.0.0.1:$LOCAL_PORT -> $SERVER 127.0.0.1:$REMOTE_PORT).
-provider = "lmstudio:$MODEL"
+# The app has no LM Studio choice: it calls this "Local" (Ollama), and LM Studio
+# answers the same requests. A model named here wins over the app's Local default.
+provider = "ollama:$MODEL"
 reasoning_effort = "none"   # answer without thinking first; much faster for screen work
 decider = "local"           # built-in offline safety checker
 stt = "$SPEECH"             # voice to text on this Mac; audio never leaves it
 grounder = ""               # no outside helper model; use the app's own element list
 
 [base_urls]
+ollama = "http://127.0.0.1:$LOCAL_PORT/v1"
 lmstudio = "http://127.0.0.1:$LOCAL_PORT/v1"
 EOF
 
@@ -153,13 +156,15 @@ until curl -s --max-time 3 "http://127.0.0.1:$LOCAL_PORT/v1/models" >/dev/null 2
   i=$((i + 1)); [ $i -lt 20 ] || fail "the tunnel did not come up; see ~/Library/Logs/freefall-tunnel.log"
   sleep 1
 done
-.venv/bin/freefall doctor --ping --ping-spec "lmstudio:$MODEL" | grep -E "lmstudio|Voice" || true
+.venv/bin/freefall doctor --ping --ping-spec "ollama:$MODEL" | grep -E "ollama|Voice" || true
 
 cat <<EOF
 
 Done. Last steps are yours, in the app:
   1. open "$REPO/app/build/Freefall.app"
-  2. On the model page pick LM Studio (no key). Read what is sent where, and accept.
+  2. On the model page pick Local (there is no LM Studio choice; Local uses the
+     server above). It may preselect ChatGPT or another service: change it to
+     Local before you accept. The notice will say Local; it means your server.
   3. Settings > Voice: pick $SPEECH.
   4. Allow Freefall (not Terminal) under System Settings > Privacy & Security:
      Screen & System Audio Recording (then Quit & Reopen), Accessibility, Microphone.
